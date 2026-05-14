@@ -1,5 +1,6 @@
 {
   "lockfileVersion": 1,
+  "configVersion": 0,
   "workspaces": {
     "": {
       "dependencies": {
@@ -7,6 +8,7 @@
         "@vicimpa/data-pack": "^0.0.13",
         "@vicimpa/decorators": "^0.0.15",
         "@vicimpa/glm": "^0.1.10",
+        "@vicimpa/keyboard": "^0.0.3",
         "react": "^19.2.0",
         "react-dom": "^19.2.0",
         "styled-components": "^6.1.19",
@@ -183,6 +185,8 @@
     "@vicimpa/decorators": ["@vicimpa/decorators@0.0.15", "", { "dependencies": { "@preact/signals-core": "*", "@vicimpa/week-store": "*" } }, "sha512-5UDbOeYlVlgZn6ePJLPoyRA0tPSKZv3ZQbgMlCqokaAuE3XAWZtepyilw3DgX9JrWUtpoK6pceKPotAdPHFVhg=="],
 
     "@vicimpa/glm": ["@vicimpa/glm@0.1.10", "", { "peerDependencies": { "typescript": "^5" } }, "sha512-1AZI4KMYZtzMs0INYvmFsGm56rBCR6DZYFgNKaHUsbgRsPqVJZoPhV95QP5xI+SCdsKSvXpHJzXGUHKSZSSD9A=="],
+
+    "@vicimpa/keyboard": ["@vicimpa/keyboard@0.0.3", "", {}, "sha512-l5ZLkk2cEzcP9Um4Le3N3EGYW8T8dKo8DxvlWeX8GB1ntd3PdP9Y+Jp0bokRCrSI6fzUt4RE41VXMB2Iub/7mg=="],
 
     "@vicimpa/week-store": ["@vicimpa/week-store@0.0.10", "", {}, "sha512-AdiiLqJBy71VEr8lZ9wfRSxGtrb1QTr0fLuKXp87/mzIufDwbTmS7nEtjh/CdVttZkcYam3a/NZM9OfHdCUMeQ=="],
 

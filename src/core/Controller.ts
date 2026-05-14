@@ -1,8 +1,11 @@
 import { Game } from "./Game";
-import { keyPress, keysAxis, type KeyPressOptions } from "&utils/keyboard";
+import { keyPress as _keyPress, keysAxis as _keysAxis, type KeyPressOptions } from "@vicimpa/keyboard";
 import { prop, reactive } from "@vicimpa/decorators";
 import { signalPackedStore } from "&utils/signals";
 import { t } from "@vicimpa/data-pack";
+
+const keyPress = _keyPress as (code: string | string[], opts?: KeyPressOptions) => boolean;
+const keysAxis = _keysAxis as (neg: string | string[], pos?: string | string[]) => number;
 
 const store = await signalPackedStore('controlls', t.obj({
   moveLeftKey: t.array(t.str()),

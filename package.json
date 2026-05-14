@@ -21,6 +21,7 @@
 		"@vicimpa/data-pack": "^0.0.13",
 		"@vicimpa/decorators": "^0.0.15",
 		"@vicimpa/glm": "^0.1.10",
+		"@vicimpa/keyboard": "^0.0.3",
 		"react": "^19.2.0",
 		"react-dom": "^19.2.0",
 		"styled-components": "^6.1.19"

@@ -1,5 +1,5 @@
 import type { Controller } from "&core/Controller";
-import { keyCode } from "&utils/keyboard";
+import { keyCode } from "&utils/keyCode";
 import { useSignals } from "@preact/signals-react/runtime";
 import type { FC } from "react";
 

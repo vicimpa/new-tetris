@@ -3,7 +3,7 @@ import { Menu } from "./Menu";
 import type { Controller } from "&core/Controller";
 import styled from "styled-components";
 import { useSignals } from "@preact/signals-react/runtime";
-import { keyCode } from "&utils/keyboard";
+import { keyCode } from "&utils/keyCode";
 
 type InputRowProps = {
 	title: string;
