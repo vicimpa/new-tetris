@@ -21,10 +21,11 @@ export const GameMap = ({ game, size = 25, showY = 20 }: GameMapProps) => {
           ctx.transform(1, 0, 0, -1, 0, game.height * size);
 
           // Draw grid
+          const gridColor = getComputedStyle(ctx.canvas).stroke ?? '#555';
           game.map.each((v, x, y) => {
             if (y >= 20) return;
 
-            ctx.drawGrid(x, y, size, getComputedStyle(ctx.canvas).stroke ?? '#555');
+            ctx.drawGrid(x, y, size, gridColor);
           });
 
           // Draw map

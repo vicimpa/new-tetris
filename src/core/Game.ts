@@ -136,10 +136,11 @@ export class Game extends Observer {
 
   @observe
   dash() {
+    const landingY = this.lastY;
     try {
-      return [this.now, this.x, this.y] as const;
+      return [this.now, this.x, this.y, landingY] as const;
     } finally {
-      this.y = this.lastY;
+      this.y = landingY;
       this.fix();
     }
   }

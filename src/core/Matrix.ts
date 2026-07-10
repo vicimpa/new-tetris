@@ -7,7 +7,7 @@ export class Matrix {
   readonly raw: number[][];
 
   constructor(public readonly width: number, public readonly height: number) {
-    this.raw = array(height, () => array(height, 0));
+    this.raw = array(height, () => array(width, 0));
   }
 
   get(x: number, y: number) {
@@ -47,7 +47,7 @@ export class Matrix {
   setCol(x: number, data: number[]) {
     for (const y of range(this.height)) {
       if (data[y] !== undefined)
-        this.set(x, y, data[x]);
+        this.set(x, y, data[y]);
     }
   }
 
@@ -79,7 +79,7 @@ export class Matrix {
       return false;
 
     this.raw.splice(y, 1);
-    const row = this.getCol(-1);
+    const row = array(this.width, 0);
 
     if (up)
       this.raw.unshift(row);

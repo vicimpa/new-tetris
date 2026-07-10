@@ -77,10 +77,10 @@ export const Particles = ({ size, game, showY, padding = 0 }: ParticlesProps) =>
           });
         });
       },
-      dash([fig, x, y]) {
+      dash([fig, x, y, landingY]) {
         if (!fig) return;
         const count = rand(1, 5) * fig.size * 10;
-        figure.spawn(count * effects.dash.value, fig, x, y, game.lastY);
+        figure.spawn(count * effects.dash.value, fig, x, y, landingY);
       },
       newBlocks(blocks) {
         fix.spawn(2, blocks);
