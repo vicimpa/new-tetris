@@ -11,6 +11,8 @@ import { NextView } from "&ui/NextView";
 import { useGame } from "&hooks/useGame";
 import { useStats } from "&hooks/useStats";
 import { useController } from "&hooks/useController";
+import { useTouch } from "&hooks/useTouch";
+import { useFit } from "&hooks/useFit";
 
 export const App = () => {
   const game = useGame();
@@ -18,6 +20,8 @@ export const App = () => {
   const ref = useShaker(game);
   const ctrl = useController(game);
 
+  useFit();
+  useTouch(game);
   useSounds(game, stats);
 
   return (

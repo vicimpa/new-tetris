@@ -15,4 +15,9 @@ function find(query: string, strict = true) {
   return element;
 }
 
+export function isTouchDevice() {
+  return typeof window !== 'undefined'
+    && (('ontouchstart' in window) || navigator.maxTouchPoints > 0);
+}
+
 export { find };

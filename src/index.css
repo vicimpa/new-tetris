@@ -52,6 +52,7 @@ body {
 .game {
   position: relative;
   display: flex;
+  touch-action: none;
 }
 
 .stack {
