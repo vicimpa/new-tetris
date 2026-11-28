@@ -1,88 +1,75 @@
 # New Tetris
 
-**New Tetris** is a modern implementation of the classic Tetris game, built using react and the Canvas 2D API. The project focuses on clean code, performance, and a minimalist interface.
+A browser Tetris game built with React, Signals, and Canvas 2D.
 
----
+[Play New Tetris](https://vicimpa.github.io/new-tetris/) · [Author on GitHub](https://github.com/vicimpa)
 
-## 📸 Screenshots
+## Screenshots
 
-![Screenshot 1](screen/screen1.png)
-*Gameplay with active pieces and next queue.*
+![Marathon with a four-row stack and a vertical piece lined up over the final gap](screen/screen1.png)
 
-![Screenshot 2](screen/screen2.png)
-*Particle effects on line clear.*
+*Marathon gameplay with the hold slot, next queue, and ghost piece.*
 
-![Screenshot 3](screen/screen3.png)
-*Particle effects on dash piece.*
+![A four-line Perfect Clear lights up the geometric background and sends sparks across the field](screen/screen2.png)
 
----
+*Four-line Perfect Clear with particles and a wave through the animated background.*
 
-## 🚀 Installation and Running
+<img src="screen/screen3.png" alt="New Tetris on a phone with touch controls below the playfield" width="330">
 
-### 1. Clone the repository
+*Portrait layout with on-screen controls. Landscape play also keeps the controls within reach.*
+
+## Game modes
+
+| Mode | Goal |
+| --- | --- |
+| **Marathon** | Keep the stack below the ceiling as gravity speeds up every 10 cleared lines. |
+| **40-line Sprint** | Clear 40 lines as quickly as possible. |
+| **Zen** | Play without automatic gravity or a lock timer. |
+
+Pieces come from a seeded seven-bag, and rotation uses SRS wall kicks. Scoring includes T-spins, combos, back-to-back clears, and Perfect Clears. Use **Retry seed** from the pause menu to play the same piece sequence again.
+
+## Controls
+
+| Action | Default keyboard | Standard gamepad |
+| --- | --- | --- |
+| Move | ← / → or A / D | D-pad or left stick |
+| Rotate clockwise | ↑ or W | A / Cross |
+| Rotate counterclockwise | Z or Q | X / Square |
+| Soft drop | ↓ or S | D-pad ↓ or left stick ↓ |
+| Hard drop | Space or X | D-pad ↑ or Y / Triangle |
+| Hold | Enter or C | Either shoulder button |
+| Pause / resume | Esc | Start / Options |
+
+On touchscreens, use the on-screen buttons or gesture directly on the field. Drag sideways to move, tap to rotate, drag down slowly to soft drop, flick down to hard drop, and swipe up to hold. Touch the field with two fingers to pause.
+
+**Settings → Input** lets you remap keyboard controls and tune the hold delay (DAS) and repeat interval (ARR) for keyboard, gamepad, and touch buttons.
+
+## Replays, effects, and offline play
+
+- **Replays** can save a run locally, play it back, or import and export it as JSON.
+- **Effects** include an animated mesh background, screen shake, particles, and a warning when the stack approaches the ceiling. The game synthesizes audio in the browser, with a separate volume control for danger cues.
+- **Settings → Render profiler** shows FPS, frame times, and CPU time for the board, background, effects, and input.
+- The production build can be installed and played offline after the first visit finishes caching.
+
+## Run locally
 
 ```bash
 git clone https://github.com/vicimpa/new-tetris.git
 cd new-tetris
-```
-
-### 2. Install dependencies
-
-```bash
 bun install
-# or
-npm install
+bun run dev
 ```
 
-### 3. Run in development mode
+Open [localhost:3344](http://localhost:3344). To preview the production build and test offline play, run `bun run build` and then `bun run preview`. Run the game engine and replay tests with `bun test`.
 
-```bash
-bun dev
-# or
-npm run dev
-```
+## Project structure
 
-### 4. Open the game
+- [`src/core`](src/core) contains gameplay, input controllers, scoring, and replays.
+- [`src/ui`](src/ui) contains the React interface and Canvas layers.
+- [`src/sound`](src/sound) contains the Web Audio synthesizer and sound cues.
+- [`public`](public) contains the install manifest and icons.
+- [`tests`](tests) covers the game engine and replay determinism.
 
-Open your browser and go to [http://localhost:3344](http://localhost:3344).
+## License
 
----
-
-## 🧩 Project Structure
-
-* `src/`: Application source code
-
-  * `core/`: Game logic (mechanics, state management)
-  * `ui/`: User interface components (game field, stats, settings)
-  * `hooks/`: Custom hooks for state and effects
-  * `utils/`: Utilities and helper functions
-* `public/`: Static assets (icons, fonts, etc.)
-* `index.html`: Entry point of the application
-
----
-
-## 🎮 Key Features
-
-- **Solo modes** include progressive Marathon, 40-line Sprint, and Zen with no gravity or lock timer.
-- **Replays** record solo inputs and timing. The Replays menu can save a run, play it back, and import or export a JSON file.
-- **Controls** include keyboard, touch, and standard gamepad mapping in solo play. Settings → Input lets you tune DAS and ARR for keyboard and gamepad.
-- **Sound** is synthesized in the browser. Settings → Audio has a separate level for the danger cues.
-- **Offline play** works on the production build after the site finishes caching on the first visit. Use the browser’s install command to add the app to your device.
-
-Run the game-engine tests with `bun test`.
-
----
-
-## 📦 Technologies
-
-* **React** and **Signals** power the interface and reactive game state.
-* **Canvas 2D API**: Used for rendering the game field and animations.
-* **TypeScript**: Static typing for increased reliability.
-* **Bun**: Modern runtime and build tool.
-* **Vite**: Fast development server with hot module replacement.
-
----
-
-## 📄 License
-
-This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
+MIT.
