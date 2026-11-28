@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import react from "@vitejs/plugin-react-swc";
 import paths from "vite-tsconfig-paths";
+import { offline } from "./scripts/offline.js";
 
 export default defineConfig({
 	root: './src',
@@ -16,7 +17,7 @@ export default defineConfig({
 	},
 	plugins: [
 		paths({ root: '..' }),
-		react({ tsDecorators: true, plugins: [] })
+		react({ tsDecorators: true, plugins: [] }),
+		offline()
 	],
-	esbuild: false,
 });

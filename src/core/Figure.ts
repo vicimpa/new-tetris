@@ -3,6 +3,8 @@ import { range } from "&utils/range";
 import { Matrix } from "./Matrix";
 import { Rect } from "./Rect";
 
+export type FigureKind = 'I' | 'J' | 'L' | 'O' | 'S' | 'T' | 'Z';
+
 function rotate(r: number, x: number, y: number, n: number) {
   switch (r) {
     case 0: return [x, y] as const;
@@ -20,7 +22,7 @@ export class Figure extends Matrix {
 
   get rotation() { return this._rotation; }
 
-  constructor(public readonly size: number) {
+  constructor(public readonly size: number, public readonly kind: FigureKind) {
     super(size, size);
   }
 
@@ -71,13 +73,13 @@ export class Figure extends Matrix {
   }
 }
 
-export function figure(...rows: string[]) {
+export function figure(kind: FigureKind, ...rows: string[]) {
   const size = Math.max(
     rows.length,
     ...rows.map(e => e.length)
   );
 
-  return new Figure(size).fill((_, x, y) => (
+  return new Figure(size, kind).fill((_, x, y) => (
     +(rows[size - 1 - y]?.[x] === '#')
   ));
 }

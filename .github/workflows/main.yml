@@ -18,6 +18,9 @@ jobs:
         run: |
           bun install
 
+      - name: Test
+        run: bun test
+
       - name: Build
         run: |
           bun run build

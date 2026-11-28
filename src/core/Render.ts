@@ -6,51 +6,46 @@ const box = await loadImage(boxSrc, 32, 32, true);
 
 export class Render extends CanvasRenderingContext2D {
   get width() { return this.canvas.width; }
-  set width(v) { this.canvas.width = v; }
-
   get height() { return this.canvas.height; }
-  set height(v) { this.canvas.height = v; }
 
-  drawGrid(x: number, y: number, size: number, color: string, opacity = 1, line = 1) {
-    this.globalAlpha = opacity;
-    this.strokeStyle = color;
-    this.lineWidth = line;
-    this.strokeRect(x * size, y * size, size, size);
-  }
-
-  drawBlink(x: number, y: number, size: number, t: number, p = 1, o = 1) {
-    const top = y * size;
-    const bottom = top + size;
-    const shineY = bottom - t * size;
-
-    const grad = this.createLinearGradient(0, shineY - size * p, 0, shineY + size * p);
-    grad.addColorStop(0, "rgba(255,255,255,0)");
-    grad.addColorStop(0.5, "rgba(255,255,255,1)");
-    grad.addColorStop(1, "rgba(255,255,255,0)");
-
-    this.globalAlpha = (1 - Math.abs(t - .5) * 2) * o;
-    this.globalCompositeOperation = "lighter";
-    this.fillStyle = grad;
+  drawBlink(x: number, y: number, size: number, t: number) {
+    const top = (y + 1) * size;
+    const center = top - t * size;
+    const gleam = this.createLinearGradient(0, center - size * .34, 0, center + size * .34);
+    gleam.addColorStop(0, '#ffffff00');
+    gleam.addColorStop(.45, '#ffffffdf');
+    gleam.addColorStop(1, '#ffffff00');
+    this.save();
+    this.globalCompositeOperation = 'lighter';
+    this.globalAlpha = Math.sin(Math.PI * t) * .8;
+    this.fillStyle = gleam;
     this.fillRect(x * size, y * size, size, size);
+    this.restore();
   }
 
-  drawBlock(x: number, y: number, size: number, color: string, opacity = 1) {
-    this.globalAlpha = opacity;
+  drawBlock(x: number, y: number, size: number, color: string, lock = 0) {
+    const left = x * size;
+    const bottom = y * size;
+    if (lock > 0) {
+      this.save();
+      this.globalAlpha = .24 + lock ** .7 * .66;
+      this.shadowColor = '#fff';
+      this.shadowBlur = size * .4;
+      this.fillStyle = '#fff';
+      this.fillRect(left + 1, bottom + 1, size - 2, size - 2);
+      this.restore();
+    }
+    this.globalAlpha = 1 - lock ** 2 * .88;
     this.fillStyle = color;
+    this.fillRect(left, bottom, size, size);
+    this.drawImage(box, left, bottom, size, size);
+  }
+
+  drawGhost(x: number, y: number, size: number) {
+    this.globalAlpha = .26;
+    this.fillStyle = '#d8dbe5';
     this.fillRect(x * size, y * size, size, size);
     this.drawImage(box, x * size, y * size, size, size);
-  }
-
-  fromPath(fn: Function) {
-    this.beginPath();
-    fn();
-    this.closePath();
-  }
-
-  fromFilter(filter: string, fn: Function) {
-    this.filter = filter;
-    fn();
-    this.filter = 'none';
   }
 
   static fromCanvas = makeStore((canvas: HTMLCanvasElement) => {

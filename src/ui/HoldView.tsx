@@ -1,19 +1,21 @@
 import { useSignals } from "@preact/signals-react/runtime";
-import { FigureView } from "./FigureView";
 import type { Game } from "&core/Game";
-import type { FC } from "react";
+import { FigureView } from "./FigureView";
 
-export type HoldViewProps = {
-  game: Game;
-};
-
-export const HoldView: FC<HoldViewProps> = ({ game }) => {
+export function HoldView({ game }: { game: Game }) {
   useSignals();
 
   return (
-    <FigureView
-      figure={game.holded}
-      opacity={game.canHold ? 1 : .1}
-      color={game.canHold ? undefined : '#fff'} />
+    <section className="panel hold-panel" aria-label="Held piece">
+      <div className="panel-heading">
+        <h2>Hold</h2>
+        <span className={game.canHold ? 'hold-state ready' : 'hold-state'}>
+          {game.canHold ? 'Ready' : 'Used'}
+        </span>
+      </div>
+      <div className={game.canHold ? 'hold-slot' : 'hold-slot used'}>
+        <FigureView figure={game.holded} />
+      </div>
+    </section>
   );
-};
+}

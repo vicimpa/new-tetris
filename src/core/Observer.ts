@@ -5,7 +5,7 @@ type MethodKeys<T extends object> = {
 }[keyof T];
 
 type Listener<T, O> = T extends (...args: infer A) => infer R ? (
-  (this: O, ...args: [...A, Awaited<R>]) => any
+  (this: O, ...args: [...A, R]) => any
 ) : () => any;
 
 type Listeners<T extends object> = {
@@ -49,16 +49,12 @@ export function observe<T extends object, F extends (...args: any[]) => any>(
 
   return {
     value(this: Subs, ...args) {
-      const subs = this[symbolKey];
       const result = value?.apply(this, args);
-
-      Promise.resolve(result)
-        .then(result => {
-          subs?.forEach(sub => {
-            sub.call(this, ...args, result);
-          });
-        });
-
+      const subs = this[symbolKey];
+      if (subs?.size) {
+        for (const listener of [...subs])
+          listener.call(this, ...args, result);
+      }
       return result;
     }
   } as TypedPropertyDescriptor<F>;

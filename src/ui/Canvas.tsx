@@ -1,41 +1,53 @@
 import { Render } from "&core/Render";
-import { dispose } from "&utils/function";
-import { looper } from "&utils/looper";
-import { effect, useComputed } from "@preact/signals-react";
-import { useSignalRef } from "@preact/signals-react/utils";
-import { type JSX, useEffect } from "react";
-import styled from "styled-components";
+import { cancelPaint, invalidatePaint, looper } from "&utils/looper";
+import type { RenderTask } from "&utils/renderProfile";
+import { effect } from "@preact/signals-react";
+import { type JSX, useEffect, useRef } from "react";
+import { useEvent } from "&hooks/useEvent";
 
-const StyledCanvas = styled.canvas`
-  pointer-events: none;
-`;
+type Paint = (ctx: Render) => void;
 
 export type CanvasProps = {
-  draw?: (ctx: Render) => void | (() => void);
-  loop?: (ctx: Render, delta: number, time: number) => void;
+  draw?: () => Paint;
+  loop?: (ctx: Render, delta: number, time: number) => void | false;
+  loopWhen?: () => boolean;
+  profile?: RenderTask;
 } & Omit<JSX.IntrinsicElements['canvas'], 'ref' | 'children'>;
 
-export const Canvas = ({ draw, loop, ...props }: CanvasProps) => {
-  const canRef = useSignalRef<HTMLCanvasElement | null>(null);
-  const ctxRef = useComputed(() => canRef.value && Render.fromCanvas(canRef.value));
+export function Canvas({ draw, loop, loopWhen, profile, width, height, ...props }: CanvasProps) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const animate = useEvent(loop ?? (() => {}));
+  const animated = Boolean(loop);
 
-  useEffect(() => (
-    effect(() => {
-      const { value: ctx } = ctxRef;
+  useEffect(() => {
+    if (!ref.current || !draw) return;
+    const ctx = Render.fromCanvas(ref.current);
+    let latest: Paint;
+    const paint = () => latest(ctx);
+    // Collect reactive reads immediately and keep only the latest paint for the next frame.
+    const unsubscribe = effect(() => {
+      latest = draw();
+      invalidatePaint(paint, profile);
+    });
+    return () => {
+      unsubscribe();
+      cancelPaint(paint);
+    };
+  }, [draw, profile, width, height]);
 
-      if (!ctx)
-        return;
+  useEffect(() => {
+    if (!ref.current || !animated) return;
+    const ctx = Render.fromCanvas(ref.current);
+    return effect(() => {
+      if (loopWhen && !loopWhen()) return;
+      const stop = looper((delta, time) => animate(ctx, delta, time), 100, profile);
+      return () => {
+        stop();
+        ctx.resetTransform();
+        ctx.clearRect(0, 0, ctx.width, ctx.height);
+      };
+    });
+  }, [animated, animate, loopWhen, profile, width, height]);
 
-      return dispose(
-        draw?.(ctx),
-        loop ? looper((delta, time) => {
-          loop(ctx, delta, time);
-        }) : undefined
-      );
-    })
-  ));
-
-  return (
-    <StyledCanvas ref={canRef} {...props} />
-  );
-};
+  return <canvas ref={ref} width={width} height={height} {...props} />;
+}

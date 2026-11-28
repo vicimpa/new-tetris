@@ -53,7 +53,8 @@ async function signalPackedStore(name: string, schema: Schema, defaultValue?: an
 
   async function parse() {
     try {
-      const str = localStorage.getItem(name) ?? '';
+      const str = localStorage.getItem(name);
+      if (!str) return;
       const buff = base64.toBuffer(str);
       const decoded = await gzip.decode(buff);
       data.value = pack.read(decoded);
@@ -61,12 +62,14 @@ async function signalPackedStore(name: string, schema: Schema, defaultValue?: an
   }
 
   await parse();
+  let revision = 0;
   data.subscribe(async (value) => {
+    const current = ++revision;
     try {
       const buff = pack.write(value);
       const encoded = await gzip.encode(buff);
       const str = base64.fromBuffer(encoded);
-      localStorage.setItem(name, str);
+      if (current === revision) localStorage.setItem(name, str);
     } catch (e) { console.error(e); }
   });
 

@@ -62,7 +62,7 @@ export class Matrix {
   }
 
   empty() {
-    return this.raw.every(e => !e);
+    return this.raw.every(row => row.every(value => value === 0));
   }
 
   fill(fn: number | EachFunction<number>) {

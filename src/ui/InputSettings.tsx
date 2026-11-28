@@ -1,112 +1,85 @@
-import { useState, type FC } from "react";
+import { useState } from "react";
 import { Menu } from "./Menu";
 import type { Controller } from "&core/Controller";
-import styled from "styled-components";
 import { useSignals } from "@preact/signals-react/runtime";
 import { keyCode } from "&utils/keyCode";
+import { repeatTiming } from "&data/config";
+import { Range } from "./Range";
 
-type InputRowProps = {
-	title: string;
-	value: string[];
-	onChange: (v: string[]) => void;
-};
+const bindings = [
+  ['Move left', 'moveLeftKey'],
+  ['Move right', 'moveRightKey'],
+  ['Rotate right', 'rotateKey'],
+  ['Rotate left', 'rotateLeftKey'],
+  ['Soft drop', 'softDropKey'],
+  ['Hard drop', 'hardDropKey'],
+  ['Hold', 'holdKey'],
+] as const;
 
-const InputTable = styled.table`
-	border: 1px solid #999;
-	padding: 5px;
-	text-align: right;
-`;
+function InputKey({ title, value, onChange }: { title: string; value: string; onChange: (code: string) => void }) {
+  const [editing, setEditing] = useState(false);
 
-type InputKeyProps = {
-	value: string;
-	onChange(v: string): void;
-};
+  return (
+    <button
+      aria-label={`${title} (${keyCode(value)})`}
+      onBlur={() => setEditing(false)}
+      onClick={() => setEditing(true)}
+      onKeyDown={e => {
+        if (!editing || e.code === 'Tab') return;
+        e.preventDefault();
+        e.stopPropagation();
+        setEditing(false);
+        if (e.code !== 'Escape') onChange(e.code === 'Backspace' ? 'none' : e.code);
+      }}
+    >
+      {editing ? 'Press a key' : keyCode(value)}
+    </button>
+  );
+}
 
-const InputKey: FC<InputKeyProps> = ({ value, onChange }) => {
-	const [isChange, setIsChange] = useState(false);
+export function InputSettings({ ctrl }: { ctrl: Controller }) {
+  useSignals();
 
-	return (
-		<input
-			readOnly={!isChange}
-			style={{ width: '100px', cursor: 'pointer', textAlign: 'center' }}
-			onClick={() => {
-				setIsChange(true);
-			}}
-			onKeyDown={e => {
-				e.preventDefault();
-				e.stopPropagation();
-				setIsChange(false);
-				if (e.code === 'Escape')
-					return;
-
-				if (e.code === 'Backspace')
-					return onChange('none');
-				onChange(e.code);
-			}}
-			value={isChange ? 'Change...' : keyCode(value)} />
-	);
-};
-
-const InputRow = ({ title, value, onChange }: InputRowProps) => {
-	const keys = value;
-	const onChangeHandler = (v: string, i: number) => {
-		const newKeys = [...keys];
-		newKeys[i] = v;
-		onChange(newKeys);
-	};
-
-	return (
-		<tr>
-			<td style={{ whiteSpace: 'nowrap' }}>{title}</td>
-			<td>
-				<InputKey
-					value={keys[0]}
-					onChange={v => {
-						onChangeHandler(v, 0);
-					}} />
-			</td>
-			<td>
-				<InputKey
-					value={keys[1]}
-					onChange={v => {
-						onChangeHandler(v, 1);
-					}} />
-			</td>
-		</tr>
-	);
-};
-
-export const InputSettings: FC<{ ctrl: Controller; }> = ({ ctrl }) => {
-	useSignals();
-
-	return (
-		<Menu title="Input">
-			<InputTable>
-				<InputRow
-					title="Move Left"
-					value={ctrl.moveLeftKey}
-					onChange={v => ctrl.moveLeftKey = v} />
-				<InputRow
-					title="Move Right"
-					value={ctrl.moveRightKey}
-					onChange={v => ctrl.moveRightKey = v} />
-				<InputRow
-					title="Rotate"
-					value={ctrl.rotateKey}
-					onChange={v => ctrl.rotateKey = v} />
-				<InputRow
-					title="Soft down"
-					value={ctrl.softDropKey}
-					onChange={v => ctrl.softDropKey = v} />
-				<InputRow
-					title="Hard down"
-					value={ctrl.hardDropKey}
-					onChange={v => ctrl.hardDropKey = v} />
-				<InputRow
-					title="To hold"
-					value={ctrl.holdKey}
-					onChange={v => ctrl.holdKey = v} />
-			</InputTable>
-		</Menu>
-	);
-};
+  return (
+    <Menu title="Input">
+      <table className="binding-table">
+        <tbody>
+          {bindings.map(([title, field]) => (
+            <tr key={field}>
+              <th scope="row">{title}</th>
+              {[0, 1].map(i => (
+                <td key={i}>
+                  <InputKey title={`${title}, key ${i + 1}`} value={ctrl[field][i]} onChange={code => {
+                    const keys = [...ctrl[field]];
+                    keys[i] = code;
+                    ctrl[field] = keys;
+                  }} />
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <div className="input-timing">
+        <Range
+          label="DAS · delay before repeating"
+          min={0}
+          max={350}
+          step={1}
+          value={repeatTiming.value.das}
+          show={`${repeatTiming.value.das} ms`}
+          onChange={e => repeatTiming.value = { ...repeatTiming.peek(), das: +e.currentTarget.value }}
+        />
+        <Range
+          label="ARR · time between moves"
+          min={0}
+          max={120}
+          step={1}
+          value={repeatTiming.value.arr}
+          show={repeatTiming.value.arr ? `${repeatTiming.value.arr} ms` : 'Instant'}
+          onChange={e => repeatTiming.value = { ...repeatTiming.peek(), arr: +e.currentTarget.value }}
+        />
+      </div>
+    </Menu>
+  );
+}

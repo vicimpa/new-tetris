@@ -63,17 +63,19 @@ Open your browser and go to [http://localhost:3344](http://localhost:3344).
 
 ## 🎮 Key Features
 
-* **Game mechanics**: Classic Tetris with hold, combos, and line clearing.
-* **Interface**: Minimalist and responsive design using Canvas 2D API.
-* **Animations**: Particle effects for line clears and other actions.
-* **Game state**: Fully reactive implementation using custom hooks and signals.
-* **Sounds**: Audio effects for movements, rotations, drops, combos, pause, and game over.
+- **Solo modes** include progressive Marathon, 40-line Sprint, and Zen with no gravity or lock timer.
+- **Replays** record solo inputs and timing. The Replays menu can save a run, play it back, and import or export a JSON file.
+- **Controls** include keyboard, touch, and standard gamepad mapping in solo play. Settings → Input lets you tune DAS and ARR for keyboard and gamepad.
+- **Sound** is synthesized in the browser. Settings → Audio has a separate level for the danger cues.
+- **Offline play** works on the production build after the site finishes caching on the first visit. Use the browser’s install command to add the app to your device.
+
+Run the game-engine tests with `bun test`.
 
 ---
 
 ## 📦 Technologies
 
-* **Preact**: Lightweight alternative to React for building user interfaces.
+* **React** and **Signals** power the interface and reactive game state.
 * **Canvas 2D API**: Used for rendering the game field and animations.
 * **TypeScript**: Static typing for increased reliability.
 * **Bun**: Modern runtime and build tool.

@@ -1,11 +1,9 @@
-import { Game } from "./Game";
-import { keyPress as _keyPress, keysAxis as _keysAxis, type KeyPressOptions } from "@vicimpa/keyboard";
+import type { Game } from "./Game";
+import { HeldMotion, type Direction } from "./HeldMotion";
 import { prop, reactive } from "@vicimpa/decorators";
 import { signalPackedStore } from "&utils/signals";
 import { t } from "@vicimpa/data-pack";
-
-const keyPress = _keyPress as (code: string | string[], opts?: KeyPressOptions) => boolean;
-const keysAxis = _keysAxis as (neg: string | string[], pos?: string | string[]) => number;
+import { readRepeatTiming } from "&data/config";
 
 const store = await signalPackedStore('controlls', t.obj({
   moveLeftKey: t.array(t.str()),
@@ -23,49 +21,89 @@ const store = await signalPackedStore('controlls', t.obj({
   holdKey: ['Enter', 'KeyC']
 });
 
+const rotateLeftStore = await signalPackedStore('rotateLeftKey', t.array(t.str()), ['KeyZ', 'KeyQ']);
+
 @reactive()
 export class Controller {
-  @prop moveOptions: KeyPressOptions = {
-    every: 20,
-    skip: 6,
-  };
-
-  @prop dropOptions: KeyPressOptions = {
-    every: 20,
-    skip: 4,
-  };
-
   @prop moveLeftKey = store.value.moveLeftKey;
   @prop moveRightKey = store.value.moveRightKey;
   @prop softDropKey = store.value.softDropKey;
   @prop hardDropKey = store.value.hardDropKey;
   @prop rotateKey = store.value.rotateKey;
+  @prop rotateLeftKey = rotateLeftStore.value;
   @prop holdKey = store.value.holdKey;
 
-  controll(game: Game) {
-    if (game.isEnd)
-      return;
+  private held = new Set<string>();
+  private motion = new HeldMotion(readRepeatTiming);
 
-    if (keyPress('Escape'))
-      game.pause();
+  private syncMovement(game: Game) {
+    let direction: Direction = 0;
+    let softDrop = false;
+    for (const key of this.held) {
+      if (this.moveLeftKey.includes(key)) direction = -1;
+      else if (this.moveRightKey.includes(key)) direction = 1;
+      else if (this.softDropKey.includes(key)) softDrop = true;
+    }
 
-    if (game.isStop)
-      return;
+    this.motion.set(game, direction, softDrop);
+  }
 
-    if (keyPress(this.hardDropKey))
-      game.dash();
+  attach(game: Game, togglePause: () => void, gameplay = true) {
+    const reset = () => {
+      this.held.clear();
+      this.motion.reset();
+    };
 
-    if (keyPress(this.holdKey))
-      game.hold();
+    const onDown = (event: KeyboardEvent) => {
+      const { code, target } = event;
+      if (document.querySelector('dialog[open]')) return;
+      if (code === 'Escape' && !game.isEnd) {
+        if (!event.repeat) {
+          reset();
+          togglePause();
+        }
+        return;
+      }
+      if (!gameplay || game.isStop || game.isEnd || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (target instanceof Element && (target.closest('input, textarea, select, [contenteditable="true"]') ||
+          ((code === 'Space' || code === 'Enter') && target.closest('button, a')))) return;
 
-    if (keyPress(this.rotateKey))
-      game.rotate();
+      const action = this.hardDropKey.includes(code) ? () => game.dash() :
+        this.holdKey.includes(code) ? () => game.hold() :
+        this.rotateKey.includes(code) ? () => game.rotate(1) :
+        this.rotateLeftKey.includes(code) ? () => game.rotate(-1) : null;
+      const motion = [this.moveLeftKey, this.moveRightKey, this.softDropKey].some(keys => keys.includes(code));
 
-    if (keyPress([this.moveLeftKey, this.moveRightKey].flat(), this.moveOptions))
-      game.move(keysAxis(this.moveLeftKey, this.moveRightKey), 0);
+      if (!action && !motion) return;
+      event.preventDefault();
+      if (event.repeat) return;
+      if (action) {
+        action();
+      } else {
+        this.held.add(code);
+        this.syncMovement(game);
+      }
+    };
 
-    if (keyPress(this.softDropKey, this.dropOptions))
-      game.move(0, -1);
+    const onUp = ({ code }: KeyboardEvent) => {
+      if (this.held.delete(code)) this.syncMovement(game);
+    };
+
+    window.addEventListener('keydown', onDown);
+    window.addEventListener('keyup', onUp);
+    window.addEventListener('blur', reset);
+    const unsubscribe = game.subscribe('pause', reset);
+    return () => {
+      window.removeEventListener('keydown', onDown);
+      window.removeEventListener('keyup', onUp);
+      window.removeEventListener('blur', reset);
+      unsubscribe();
+      reset();
+    };
+  }
+
+  update(game: Game, now: number) {
+    return this.motion.update(game, now);
   }
 
   save() {
@@ -75,7 +113,8 @@ export class Controller {
       rotateKey: this.rotateKey,
       hardDropKey: this.hardDropKey,
       softDropKey: this.softDropKey,
-      holdKey: this.holdKey
+      holdKey: this.holdKey,
     };
+    rotateLeftStore.value = this.rotateLeftKey;
   }
 }

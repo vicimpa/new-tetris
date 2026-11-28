@@ -1,28 +1,49 @@
-import { useSignal } from "@preact/signals-react";
-import { PopupView } from "./Popup";
-import { Show } from "@preact/signals-react/utils";
-import { type PropsWithChildren } from "react";
+import { useId, useRef, type PropsWithChildren, type ReactNode } from "react";
 
-export type MenuProps = {
+export function Menu({ title, icon, onOpen, children }: PropsWithChildren<{
   title: string;
-} & PropsWithChildren;
+  icon?: ReactNode;
+  onOpen?: () => void;
+}>) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
 
-export const Menu = ({ title, children }: MenuProps) => {
-  const show = useSignal(false);
   return (
     <>
-      <button onClick={() => show.value = true}>{title}</button>
-      <Show when={show}>
-        <PopupView>
-          <div className="modal">
-            <h4>{title}</h4>
-            <hr />
-            {children}
-            <br />
-            <button onClick={() => show.value = false}>Close</button>
+      <button
+        className={icon ? 'toolbar-button' : 'settings-entry'}
+        aria-label={title}
+        aria-haspopup="dialog"
+        onClick={() => {
+          onOpen?.();
+          ref.current?.showModal();
+        }}
+      >
+        {icon && <span className="toolbar-icon" aria-hidden="true">{icon}</span>}
+        <span className="button-label">{title}</span>
+      </button>
+      <dialog
+        ref={ref}
+        className="dialog"
+        aria-labelledby={titleId}
+        onClick={e => {
+          if (e.target === e.currentTarget) e.currentTarget.close();
+        }}
+        onKeyDown={e => {
+          if (e.code !== 'Escape') return;
+          e.preventDefault();
+          e.stopPropagation();
+          if (!e.repeat) e.currentTarget.close();
+        }}
+      >
+        <div className="dialog-inner">
+          <div className="dialog-heading">
+            <h2 id={titleId}>{title}</h2>
+            <button className="close-dialog" aria-label="Close" onClick={() => ref.current?.close()}>×</button>
           </div>
-        </PopupView>
-      </Show>
+          {children}
+        </div>
+      </dialog>
     </>
   );
-};
+}

@@ -1,111 +1,119 @@
-import { Game } from "&core/Game";
-import { Stats } from "&core/Stats";
-import { useLooper } from "&hooks/useLooper";
+import { SPRINT_LINES, type Game } from "&core/Game";
+import type { Stats } from "&core/Stats";
 import { looper } from "&utils/looper";
-import { clamp } from "&utils/math";
-import { computed, signal, useComputed, useSignal } from "@preact/signals-react";
-import { useEffect, useRef, type FC, type ReactNode } from "react";
+import { effect, signal, untracked, useComputed, type Signal } from "@preact/signals-react";
+import { useSignals } from "@preact/signals-react/runtime";
+import { useEffect, useMemo } from "react";
 
-export type BigStatsProps = {
-  stats: Stats;
-};
+const number = new Intl.NumberFormat('en-US');
 
-const BigStats = ({ stats }: BigStatsProps) => {
-  const drop = useSignal(0);
-  const count = useSignal(0);
-  const dropName = useComputed(() => ['', 'Signle', 'Double', 'Tripple', 'Quad'][drop.value]);
-  const combo = useComputed(() => clamp(stats.combo - 1, 0, Infinity));
+function ScoreStat({ stats }: { stats: Stats }) {
+  const shown = useMemo(() => signal(untracked(() => stats.score)), [stats]);
+  const current = useComputed(() => number.format(shown.value));
 
-  useEffect(() => (
-    stats.subscribeMany({
-      drop(lines) {
-        drop.value = lines;
-        count.value++;
+  useEffect(() => {
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    let position = shown.peek();
+    let target = position;
+    let stop: (() => void) | undefined;
+
+    function settle() {
+      stop?.();
+      stop = undefined;
+      position = target;
+      shown.value = target;
+    }
+
+    function reduce() {
+      if (motion.matches) settle();
+    }
+
+    motion.addEventListener('change', reduce);
+    const unsubscribe = effect(() => {
+      const next = stats.score;
+      if (next === target) return;
+      const decreased = next < target;
+      target = next;
+      if (decreased || motion.matches) {
+        settle();
+        return;
       }
-    })
-  ));
+
+      stop ??= looper(delta => {
+        position += (target - position) * (1 - Math.exp(-delta / 88));
+        if (target - position <= .5) settle();
+        else shown.value = Math.round(position);
+      }, Infinity);
+    });
+
+    return () => {
+      unsubscribe();
+      motion.removeEventListener('change', reduce);
+      stop?.();
+    };
+  }, [stats, shown]);
 
   return (
-    <div className="big">
-      <p className="drop">{dropName}</p>
-      {computed(() => (
-        <p
-          className="combo"
-          style={(
-            combo.value > 0 ? {
-              opacity: 1,
-              transform: 'scale(1) translateY(0px)',
-              color: '#fff',
-              transition: '0s'
-            } : {
-              opacity: 0,
-              transform: 'scale(.6) translateY(-30px)',
-              color: '#f00',
-              transition: '.2s',
-            })}
-        >
-          Combo <b>x{combo}</b>
-        </p>
-      ))}
+    <div className="stat score">
+      <dt>Score</dt>
+      <dd>{current}</dd>
     </div>
   );
-};
-
-function pad(n: number, c: number) {
-  return n.toString().padStart(c, '0');
 }
 
-function time(n: number) {
-  const ms = (n % 1000) | 0;
-  n = (n / 1000) | 0;
+export function formatTime(ms: number, precise = false) {
+  const seconds = Math.floor(ms / 1000);
+  const minutes = String(Math.floor(seconds / 60)).padStart(2, '0');
+  const rest = String(seconds % 60).padStart(2, '0');
+  return `${minutes}:${rest}${precise ? '.' + String(Math.floor(ms % 1000 / 10)).padStart(2, '0') : ''}`;
+}
 
-  const s = n % 60;
-  n = (n / 60) | 0;
-
-  const m = n % 60;
-  const h = (n / 60) | 0;
+export function StatsView({ game, records }: {
+  game: Game;
+  records: { hiscore: Signal<number>; sprintBest: Signal<number> };
+}) {
+  useSignals();
+  const sprint = game.mode === 'sprint';
+  const { stats } = game;
+  const best = useComputed(() => sprint
+    ? records.sprintBest.value && formatTime(records.sprintBest.value, true) || '—'
+    : number.format(records.hiscore.value)
+  );
+  const elapsed = useComputed(() => formatTime(game.time));
+  const lines = useComputed(() => sprint ? `${Math.min(stats.lines, SPRINT_LINES)}/${SPRINT_LINES}` : stats.lines);
+  const level = useComputed(() => stats.level);
+  const progress = useComputed(() => {
+    const percent = sprint ? 100 * Math.min(stats.lines, SPRINT_LINES) / SPRINT_LINES : 10 * (stats.lines % 10);
+    return `${percent}%`;
+  });
 
   return (
-    <span>
-      {h > 0 && `${h}:`}
-      {m > 0 && `${pad(m, +(h > 0) * 2)}:`}
-      {pad(s, +(m > 0) * 2)}.<small>{pad(ms, 3)}</small>
-    </span>
+    <section className="stats-panel" aria-label="Run statistics">
+      <dl className="stats">
+        <ScoreStat stats={stats} />
+        {game.mode !== 'zen' && <div className="stat best"><dt>{sprint ? 'Best time' : 'Best score'}</dt><dd>{best}</dd></div>}
+        {game.mode === 'marathon' && <div className="stat level"><dt>Level</dt><dd>{level}</dd></div>}
+        <div className="stat lines"><dt>Lines</dt><dd>{lines}</dd></div>
+        <div className="stat timer"><dt>Time</dt><dd>{elapsed}</dd></div>
+      </dl>
+      {game.mode !== 'zen' && <div className="progress-track" aria-hidden="true"><i style={{ width: progress.value }} /></div>}
+    </section>
   );
 }
 
-function numeric(n: number) {
-  n |= 0;
-
-  let output = '';
-
-  do {
-    let seg = n % 1000;
-    n /= 1000;
-    n |= 0;
-    output = (n ? ' ' + pad(seg, 3) : seg) + output;
-  } while (n);
-
-  return output;
+export function ClearFeedback({ stats, toast = false }: { stats: Stats; toast?: boolean }) {
+  useSignals();
+  const last = stats.lastClear;
+  const clear = toast && last?.piece !== stats.fixed ? null : last;
+  return (
+    <div className={toast ? 'clear-toast' : 'clear-panel'} aria-live={toast ? 'off' : 'polite'}>
+      {clear ? (
+        <div key={clear.piece} className="clear-event">
+          <strong>{clear.name}</strong>
+          <span>+{number.format(clear.points)}{clear.combo > 0 && ` · Combo ×${clear.combo}`}</span>
+          {clear.backToBack && <small>Back-to-back</small>}
+        </div>
+      ) : null}
+    </div>
+  );
 }
-
-export type StatsProps = {
-  game: Game;
-  stats: Stats;
-};
-
-
-function $<T>(fn: () => T) {
-  return computed(() => fn());
-}
-
-export const StatsView = ({ game, stats }: StatsProps) => (
-  <div className="stats">
-    <BigStats stats={stats} />
-    <p className="hiscore">Hiscore<br /><b>{$(() => numeric(stats.hiscore))}</b></p>
-    <p className="score">Score<br /><b>{$(() => numeric(stats.score))}</b></p>
-    <p className="time">Time<br /><b>{$(() => time(game.time))}</b></p>
-    <p className="lines">Lines<br /><b>{$(() => numeric(stats.lines))}</b></p>
-    <p className="fixed">Fixes<br /><b>{$(() => numeric(stats.fixed))}</b></p>
-  </div>
-);
